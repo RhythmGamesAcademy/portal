@@ -1,4 +1,5 @@
 import { requireEnv } from "@/lib/env";
+import { allowedHobbyRoleIds } from "@/lib/hobby-roles";
 import { ROLE_CATALOG } from "@/lib/roles";
 
 /** 音楽ゲーム学園 Discord サーバー。秘密情報ではないため定数として持つ */
@@ -46,6 +47,12 @@ export interface DiscordGuildMember {
 
 export interface DiscordRolePositions {
   [roleId: string]: number;
+}
+
+export interface DiscordGuildRole {
+  id: string;
+  name: string;
+  position: number;
 }
 
 function errorKind(status: number): DiscordApiErrorKind {
@@ -145,7 +152,7 @@ export async function getAcademyRoleIdsWithBot(discordUserId: string): Promise<s
   return getAcademyMemberRolesWithBot(discordUserId, requireEnv("DISCORD_BOT_TOKEN"));
 }
 
-export async function getAcademyRolePositionsWithBot(): Promise<DiscordRolePositions> {
+export async function getAcademyGuildRolesWithBot(): Promise<DiscordGuildRole[]> {
   const response = await fetch(GUILD_ROLES_ENDPOINT, {
     headers: { Authorization: `Bot ${requireEnv("DISCORD_BOT_TOKEN")}` },
     cache: "no-store",
@@ -161,29 +168,44 @@ export async function getAcademyRolePositionsWithBot(): Promise<DiscordRolePosit
         && role !== null
         && "id" in role
         && typeof role.id === "string"
+        && "name" in role
+        && typeof role.name === "string"
         && "position" in role
         && typeof role.position === "number")
     ) {
       throw new DiscordApiError("invalid_response", response.status);
     }
-    return Object.fromEntries(roles.map((role) => [role.id, role.position]));
+    return roles.map((role) => ({ id: role.id, name: role.name, position: role.position }));
   } catch (error) {
     if (error instanceof DiscordApiError) throw error;
     throw new DiscordApiError("invalid_response", response.status);
   }
 }
 
-/** 専攻ロール単位で追加・削除し、他のロールを上書きしない。 */
-export async function updateAcademyMajorRoles(discordUserId: string, majorRoleIds: string[]): Promise<void> {
+export async function getAcademyRolePositionsWithBot(): Promise<DiscordRolePositions> {
+  const roles = await getAcademyGuildRolesWithBot();
+  return Object.fromEntries(roles.map((role) => [role.id, role.position]));
+}
+
+/**
+ * 対象カテゴリのロールだけを個別APIで追加・削除する。
+ * 他のロールを取得時点の一覧で上書きしない。
+ */
+async function updateAcademyMemberRoles(
+  discordUserId: string,
+  desiredRoleIds: string[],
+  allowedRoleIds: ReadonlySet<string>,
+  roleKindLabel: string,
+): Promise<void> {
   const botToken = requireEnv("DISCORD_BOT_TOKEN");
   const currentRoles = await getAcademyMemberRolesWithBot(discordUserId, botToken);
-  if (!majorRoleIds.every((roleId) => MAJOR_ROLE_IDS.has(roleId))) {
-    throw new Error("変更対象に専攻ロール以外が含まれています。");
+  if (!desiredRoleIds.every((roleId) => allowedRoleIds.has(roleId))) {
+    throw new Error(`変更対象に${roleKindLabel}ロール以外が含まれています。`);
   }
-  const currentMajors = new Set(currentRoles.filter((roleId) => MAJOR_ROLE_IDS.has(roleId)));
-  const desiredMajors = new Set(majorRoleIds);
-  const rolesToRemove = [...currentMajors].filter((roleId) => !desiredMajors.has(roleId));
-  const rolesToAdd = [...desiredMajors].filter((roleId) => !currentMajors.has(roleId));
+  const currentTargets = new Set(currentRoles.filter((roleId) => allowedRoleIds.has(roleId)));
+  const desiredTargets = new Set(desiredRoleIds);
+  const rolesToRemove = [...currentTargets].filter((roleId) => !desiredTargets.has(roleId));
+  const rolesToAdd = [...desiredTargets].filter((roleId) => !currentTargets.has(roleId));
 
   for (const roleId of rolesToRemove) {
     await setAcademyMemberRoleWithBot(discordUserId, roleId, false, botToken);
@@ -191,4 +213,14 @@ export async function updateAcademyMajorRoles(discordUserId: string, majorRoleId
   for (const roleId of rolesToAdd) {
     await setAcademyMemberRoleWithBot(discordUserId, roleId, true, botToken);
   }
+}
+
+/** 専攻ロール単位で追加・削除し、他のロールを上書きしない。 */
+export async function updateAcademyMajorRoles(discordUserId: string, majorRoleIds: string[]): Promise<void> {
+  await updateAcademyMemberRoles(discordUserId, majorRoleIds, MAJOR_ROLE_IDS, "専攻");
+}
+
+/** 趣味ロール単位で追加・削除し、他のロールを上書きしない。 */
+export async function updateAcademyHobbyRoles(discordUserId: string, hobbyRoleIds: string[]): Promise<void> {
+  await updateAcademyMemberRoles(discordUserId, hobbyRoleIds, allowedHobbyRoleIds(), "趣味");
 }

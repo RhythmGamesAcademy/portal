@@ -1,6 +1,7 @@
 import NextAuth from "next-auth";
 import Discord from "next-auth/providers/discord";
 import { DiscordApiError, getAcademyMember, getAcademyRoleIds, isAcademyMember } from "@/lib/discord";
+import { allowedHobbyRoleIds } from "@/lib/hobby-roles";
 import { unavailableRoleSnapshot, rolesFromDiscordIds, type PortalRoleSnapshot } from "@/lib/roles";
 import { ensureStudent } from "@/services/students";
 
@@ -23,6 +24,7 @@ declare module "@auth/core/jwt" {
     academyRoles?: string[];
     majors?: string[];
     majorCount?: number;
+    hobbies?: string[];
     rolesAvailable?: boolean;
   }
 }
@@ -85,17 +87,19 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.sub = student.discordHash;
         try {
           const roleSnapshot = account.access_token
-            ? rolesFromDiscordIds(await getAcademyRoleIds(account.access_token))
+            ? rolesFromDiscordIds(await getAcademyRoleIds(account.access_token), undefined, allowedHobbyRoleIds())
             : unavailableRoleSnapshot();
           token.academyRoles = roleSnapshot.academyRoles;
           token.majors = roleSnapshot.majors;
           token.majorCount = roleSnapshot.majorCount;
+          token.hobbies = roleSnapshot.hobbies;
           token.rolesAvailable = roleSnapshot.rolesAvailable;
         } catch {
           const roleSnapshot = unavailableRoleSnapshot();
           token.academyRoles = roleSnapshot.academyRoles;
           token.majors = roleSnapshot.majors;
           token.majorCount = roleSnapshot.majorCount;
+          token.hobbies = roleSnapshot.hobbies;
           token.rolesAvailable = roleSnapshot.rolesAvailable;
         }
         delete token.name;
@@ -117,6 +121,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         academyRoles: token.academyRoles ?? [],
         majors: token.majors ?? [],
         majorCount: token.majorCount ?? 0,
+        hobbies: token.hobbies ?? [],
         rolesAvailable: token.rolesAvailable ?? false,
       };
       return session;
