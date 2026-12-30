@@ -1,7 +1,6 @@
 import NextAuth from "next-auth";
 import Discord from "next-auth/providers/discord";
 import { DiscordApiError, getAcademyMember, getAcademyRoleIds, isAcademyMember } from "@/lib/discord";
-import { allowedHobbyRoleIds } from "@/lib/hobby-roles";
 import { unavailableRoleSnapshot, rolesFromDiscordIds, type PortalRoleSnapshot } from "@/lib/roles";
 import { ensureStudent } from "@/services/students";
 
@@ -87,7 +86,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.sub = student.discordHash;
         try {
           const roleSnapshot = account.access_token
-            ? rolesFromDiscordIds(await getAcademyRoleIds(account.access_token), undefined, allowedHobbyRoleIds())
+            ? rolesFromDiscordIds(await getAcademyRoleIds(account.access_token))
             : unavailableRoleSnapshot();
           token.academyRoles = roleSnapshot.academyRoles;
           token.majors = roleSnapshot.majors;

@@ -8,7 +8,6 @@ import { getDictionary } from "@/i18n";
 import { isLocale, localizedPath, type Locale } from "@/i18n/config";
 import { DiscordApiError, getAcademyGuildRolesWithBot, getAcademyRoleIdsWithBot } from "@/lib/discord";
 import { optionalEnv } from "@/lib/env";
-import { allowedHobbyRoleIds, configuredHobbyRoleIds } from "@/lib/hobby-roles";
 import { ROLE_CATALOG, roleLabel, rolesFromDiscordIds, unavailableRoleSnapshot } from "@/lib/roles";
 import { findStudentByHash } from "@/services/students";
 
@@ -39,20 +38,13 @@ export default async function StudentIdPage({ params }: { params: Promise<{ loca
         getAcademyGuildRolesWithBot(),
       ]);
       const rolePositions = Object.fromEntries(guildRoles.map((role) => [role.id, role.position]));
-      roles = rolesFromDiscordIds(roleIds, rolePositions, allowedHobbyRoleIds());
-      const guildRoleById = new Map(guildRoles.map((role) => [role.id, role]));
-      const staticHobbyOptions: HobbyRoleOption[] = Object.entries(ROLE_CATALOG)
+      roles = rolesFromDiscordIds(roleIds, rolePositions);
+      hobbyOptions = Object.entries(ROLE_CATALOG)
         .filter(([, role]) => role.kind === "hobby")
         .flatMap(([, role]) => {
           const label = roleLabel(role.code, locale);
           return label ? [{ code: role.code, label, searchTerms: [role.nameJa, role.nameEn] }] : [];
         });
-      const configuredHobbyOptions: HobbyRoleOption[] = configuredHobbyRoleIds().flatMap((roleId) => {
-        if (ROLE_CATALOG[roleId]) return [];
-        const role = guildRoleById.get(roleId);
-        return role ? [{ code: roleId, label: role.name, searchTerms: [role.name] }] : [];
-      });
-      hobbyOptions = [...staticHobbyOptions, ...configuredHobbyOptions];
     } catch (error) {
       if (!(error instanceof DiscordApiError)) throw error;
       console.error("Failed to load Discord roles for the student ID page.", error);
