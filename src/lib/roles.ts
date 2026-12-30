@@ -110,6 +110,11 @@ export const ROLE_CATALOG: Record<string, RoleDefinition> = {
   ["1533752472298848266"]: { code: "major-71", kind: "major", nameJa: "夢のステラリウム", nameEn: "夢のステラリウム " },
   ["1544533527159251024"]: { code: "major-72", kind: "major", nameJa: "ゆんゆん電波シンドローム", nameEn: "ゆんゆん電波シンドローム " },
   ["1533755330453045339"]: { code: "major-73", kind: "major", nameJa: "その他", nameEn: "Other " },
+  ["1587679100456402974"]: { code: "hobby-game", kind: "hobby", nameJa: "ゲーム", nameEn: "Games" },
+  ["1587677900973412582"]: { code: "hobby-music", kind: "hobby", nameJa: "音楽", nameEn: "Music" },
+  ["1587679163710705887"]: { code: "hobby-anime-movie", kind: "hobby", nameJa: "アニメ・映画", nameEn: "Anime & Movies" },
+  ["1587679343415525538"]: { code: "hobby-pc-technology", kind: "hobby", nameJa: "PC・テクノロジー", nameEn: "PC & Technology" },
+  ["1587679425758105691"]: { code: "hobby-creative", kind: "hobby", nameJa: "創作", nameEn: "Creative" },
 };
 
 const ROLE_BY_CODE = Object.fromEntries(Object.values(ROLE_CATALOG).map((role) => [role.code, role]));
