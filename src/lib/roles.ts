@@ -224,13 +224,18 @@ export const ROLE_SEARCH_ABBREVIATIONS: Record<string, string[]> = {
 export function rolesFromDiscordIds(
   roleIds: string[],
   rolePositions?: Record<string, number>,
+  configuredHobbyRoleIds: Iterable<string> = [],
 ): PortalRoleSnapshot {
   const academyRoles: string[] = [];
   const majorCodes: string[] = [];
   const hobbies: string[] = [];
+  const hobbyRoleIds = new Set(configuredHobbyRoleIds);
   for (const roleId of roleIds) {
     const role = ROLE_CATALOG[roleId];
-    if (!role) continue;
+    if (!role) {
+      if (hobbyRoleIds.has(roleId) && !hobbies.includes(roleId)) hobbies.push(roleId);
+      continue;
+    }
     if (role.kind === "academy" && !academyRoles.includes(role.code)) academyRoles.push(role.code);
     if (role.kind === "major" && !majorCodes.includes(role.code)) majorCodes.push(role.code);
     if (role.kind === "hobby" && !hobbies.includes(role.code)) hobbies.push(role.code);
@@ -260,21 +265,27 @@ export function majorRoleCodes(): string[] {
     .map((role) => role.code);
 }
 
-export function hobbyRoleIdsFromCodes(codes: string[]): string[] {
-  const roleIdsByCode = new Map(
+export function hobbyRoleIdsFromCodes(
+  codes: string[],
+  configuredHobbyRoleIds: Iterable<string> = [],
+): string[] {
+  const staticRoleIdsByCode = new Map(
     Object.entries(ROLE_CATALOG)
       .filter(([, role]) => role.kind === "hobby")
       .map(([roleId, role]) => [role.code, roleId]),
   );
+  const dynamicRoleIds = new Set(configuredHobbyRoleIds);
   return codes
-    .map((code) => roleIdsByCode.get(code))
+    .map((code) => staticRoleIdsByCode.get(code) ?? (dynamicRoleIds.has(code) ? code : undefined))
     .filter((roleId): roleId is string => Boolean(roleId));
 }
 
-export function hobbyRoleCodes(): string[] {
-  return Object.values(ROLE_CATALOG)
+export function hobbyRoleCodes(configuredHobbyRoleIds: Iterable<string> = []): string[] {
+  const staticCodes = Object.values(ROLE_CATALOG)
     .filter((role) => role.kind === "hobby")
     .map((role) => role.code);
+  const dynamicCodes = [...configuredHobbyRoleIds].filter((roleId) => !ROLE_CATALOG[roleId]);
+  return [...new Set([...staticCodes, ...dynamicCodes])];
 }
 
 export function unavailableRoleSnapshot(): PortalRoleSnapshot {

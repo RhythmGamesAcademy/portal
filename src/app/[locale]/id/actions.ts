@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { optionalEnv } from "@/lib/env";
 import { DiscordApiError, updateAcademyHobbyRoles, updateAcademyMajorRoles } from "@/lib/discord";
+import { allowedHobbyRoleIds } from "@/lib/hobby-roles";
 import { hobbyRoleIdsFromCodes, majorRoleCodes, majorRoleIdsFromCodes } from "@/lib/roles";
 
 export type RoleUpdateError =
@@ -81,7 +82,8 @@ export async function updateHobbyRoles(
     return { status: "error", error: "invalid", selectedHobbies: [] };
   }
   const selectedHobbies = [...new Set(values)];
-  const selectedRoleIds = hobbyRoleIdsFromCodes(selectedHobbies);
+  const allowedRoleIds = allowedHobbyRoleIds();
+  const selectedRoleIds = hobbyRoleIdsFromCodes(selectedHobbies, allowedRoleIds);
   if (
     selectedHobbies.length !== values.length
     || selectedRoleIds.length !== selectedHobbies.length
