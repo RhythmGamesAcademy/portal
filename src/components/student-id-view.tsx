@@ -4,7 +4,6 @@ import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/types";
 import type { PortalRoleSnapshot } from "@/lib/roles";
 import { CopyButton } from "@/components/copy-button";
-import { HobbyRoleEditor, type HobbyRoleOption } from "@/components/hobby-role-editor";
 import { MajorRoleEditor } from "@/components/major-role-editor";
 import { formatDate } from "@/lib/format";
 import { displayableRoleLabels } from "@/lib/roles";
@@ -23,7 +22,6 @@ export function StudentIdView({
   dictionary,
   roles,
   canEditRoles,
-  hobbyOptions,
 }: {
   student: Pick<Student, "studentId" | "createdAt" | "status"> | null;
   signOut: ReactNode;
@@ -31,7 +29,6 @@ export function StudentIdView({
   dictionary: Dictionary;
   roles: PortalRoleSnapshot;
   canEditRoles: boolean;
-  hobbyOptions: HobbyRoleOption[];
 }) {
   if (!student) {
     return (
@@ -101,24 +98,12 @@ export function StudentIdView({
               ) : <p className="text-sm text-muted">{dictionary.roles.none}</p>}
             </div>
             {canEditRoles ? (
-              <>
-                <MajorRoleEditor
-                  key={roles.majors.join(",")}
-                  locale={locale}
-                  dictionary={dictionary}
-                  initialMajors={roles.majors}
-                />
-                {hobbyOptions.length > 0 && (
-                  <div className="border-t border-line pt-5">
-                    <HobbyRoleEditor
-                      key={roles.hobbies.join(",")}
-                      dictionary={dictionary}
-                      initialHobbies={roles.hobbies}
-                      options={hobbyOptions}
-                    />
-                  </div>
-                )}
-              </>
+              <MajorRoleEditor
+                key={roles.majors.join(",")}
+                locale={locale}
+                dictionary={dictionary}
+                initialMajors={roles.majors}
+              />
             ) : (
               <p className="text-sm text-muted">{dictionary.roles.unavailableAction}</p>
             )}

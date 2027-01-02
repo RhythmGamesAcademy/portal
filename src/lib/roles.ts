@@ -1,4 +1,4 @@
-﻿export type RoleKind = "academy" | "major" | "hobby" | "faculty" | "lecture-category" | "language" | "state" | "other";
+﻿export type RoleKind = "academy" | "major" | "faculty" | "lecture-category" | "language" | "state" | "other";
 
 export interface RoleDefinition {
   code: string;
@@ -11,7 +11,6 @@ export interface PortalRoleSnapshot {
   academyRoles: string[];
   majors: string[];
   majorCount: number;
-  hobbies: string[];
   rolesAvailable: boolean;
 }
 
@@ -224,21 +223,14 @@ export const ROLE_SEARCH_ABBREVIATIONS: Record<string, string[]> = {
 export function rolesFromDiscordIds(
   roleIds: string[],
   rolePositions?: Record<string, number>,
-  configuredHobbyRoleIds: Iterable<string> = [],
 ): PortalRoleSnapshot {
   const academyRoles: string[] = [];
   const majorCodes: string[] = [];
-  const hobbies: string[] = [];
-  const hobbyRoleIds = new Set(configuredHobbyRoleIds);
   for (const roleId of roleIds) {
     const role = ROLE_CATALOG[roleId];
-    if (!role) {
-      if (hobbyRoleIds.has(roleId) && !hobbies.includes(roleId)) hobbies.push(roleId);
-      continue;
-    }
+    if (!role) continue;
     if (role.kind === "academy" && !academyRoles.includes(role.code)) academyRoles.push(role.code);
     if (role.kind === "major" && !majorCodes.includes(role.code)) majorCodes.push(role.code);
-    if (role.kind === "hobby" && !hobbies.includes(role.code)) hobbies.push(role.code);
   }
   if (rolePositions) {
     const roleIdByCode = new Map(Object.entries(ROLE_CATALOG).map(([roleId, role]) => [role.code, roleId]));
@@ -247,7 +239,7 @@ export function rolesFromDiscordIds(
       - (rolePositions[roleIdByCode.get(a) ?? ""] ?? 0),
     );
   }
-  return { academyRoles, majors: majorCodes, majorCount: majorCodes.length, hobbies, rolesAvailable: true };
+  return { academyRoles, majors: majorCodes, majorCount: majorCodes.length, rolesAvailable: true };
 }
 
 export function majorRoleIdsFromCodes(codes: string[]): string[] {
@@ -265,31 +257,8 @@ export function majorRoleCodes(): string[] {
     .map((role) => role.code);
 }
 
-export function hobbyRoleIdsFromCodes(
-  codes: string[],
-  configuredHobbyRoleIds: Iterable<string> = [],
-): string[] {
-  const staticRoleIdsByCode = new Map(
-    Object.entries(ROLE_CATALOG)
-      .filter(([, role]) => role.kind === "hobby")
-      .map(([roleId, role]) => [role.code, roleId]),
-  );
-  const dynamicRoleIds = new Set(configuredHobbyRoleIds);
-  return codes
-    .map((code) => staticRoleIdsByCode.get(code) ?? (dynamicRoleIds.has(code) ? code : undefined))
-    .filter((roleId): roleId is string => Boolean(roleId));
-}
-
-export function hobbyRoleCodes(configuredHobbyRoleIds: Iterable<string> = []): string[] {
-  const staticCodes = Object.values(ROLE_CATALOG)
-    .filter((role) => role.kind === "hobby")
-    .map((role) => role.code);
-  const dynamicCodes = [...configuredHobbyRoleIds].filter((roleId) => !ROLE_CATALOG[roleId]);
-  return [...new Set([...staticCodes, ...dynamicCodes])];
-}
-
 export function unavailableRoleSnapshot(): PortalRoleSnapshot {
-  return { academyRoles: [], majors: [], majorCount: 0, hobbies: [], rolesAvailable: false };
+  return { academyRoles: [], majors: [], majorCount: 0, rolesAvailable: false };
 }
 
 export function roleLabel(code: string, locale: "ja" | "en"): string | null {
@@ -301,6 +270,5 @@ export function displayableRoleLabels(snapshot: PortalRoleSnapshot, locale: "ja"
   return {
     academy: snapshot.academyRoles.map((code) => roleLabel(code, locale)).filter((label): label is string => Boolean(label)),
     majors: snapshot.majors.slice(0, 5).map((code) => roleLabel(code, locale)).filter((label): label is string => Boolean(label)),
-    hobbies: snapshot.hobbies.map((code) => roleLabel(code, locale) ?? code),
   };
 }

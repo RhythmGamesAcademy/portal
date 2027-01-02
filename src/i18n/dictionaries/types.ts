@@ -55,7 +55,6 @@ export interface Dictionary {
   roles: {
     heading: string;
     majorHeading: string;
-    hobbyHeading: string;
     none: string;
     unavailable: string;
     unavailableAction: string;
@@ -76,21 +75,6 @@ export interface Dictionary {
     saveForbidden: string;
     saveNotFound: string;
     saveFailure: string;
-    hobbyEditHeading: string;
-    hobbyEditDescription: string;
-    hobbyDropdownLabel: string;
-    hobbySearchPlaceholder: string;
-    hobbyNoResults: string;
-    hobbySelectionCount: string;
-    hobbySave: string;
-    hobbySavePending: string;
-    hobbySaveSuccess: string;
-    hobbySaveInvalid: string;
-    hobbySaveUnauthorized: string;
-    hobbySaveConfiguration: string;
-    hobbySaveForbidden: string;
-    hobbySaveNotFound: string;
-    hobbySaveFailure: string;
     student: string;
     instructor: string;
     other: string;
